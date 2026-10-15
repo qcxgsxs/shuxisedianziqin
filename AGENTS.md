@@ -8,3 +8,7 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Accounts are username-only: auth uses a synthetic email from src/lib/username.ts (auto-confirm on); password resets go through admin-generated one-time tokens, never email.
+- The admin account is created/repaired server-side on login when the ADMIN_PASSWORD secret matches; roles live in user_roles.
+- All sound is synthesized with Web Audio (src/lib/audio.ts); recordings capture the master bus via MediaRecorder and upload to the private "recordings" bucket.

@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Page } from "@/components/Page";
-import { BG, INSTRUMENTS } from "@/lib/instruments";
+import { BG } from "@/lib/instruments";
+import { InstrumentGrid } from "@/components/InstrumentGrid";
 import { useSession } from "@/hooks/useSession";
 
 export const Route = createFileRoute("/")({
@@ -14,19 +15,6 @@ export const Route = createFileRoute("/")({
   }),
   component: Index,
 });
-
-export function InstrumentGrid() {
-  return (
-    <div className="grid grid-cols-2 gap-3 px-4 pb-10 sm:grid-cols-3 lg:grid-cols-4">
-      {INSTRUMENTS.map((i) => (
-        <Link key={i.id} to="/play/$id" params={{ id: i.id }} className="ghost-box rounded-2xl p-4">
-          <div className="text-2xl">{i.name}</div>
-          <div className="mt-1 text-xs">{i.desc}</div>
-        </Link>
-      ))}
-    </div>
-  );
-}
 
 function Index() {
   const { user, ready } = useSession();

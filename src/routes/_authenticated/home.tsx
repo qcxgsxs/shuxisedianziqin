@@ -4,7 +4,7 @@ import { Page } from "@/components/Page";
 import { BG } from "@/lib/instruments";
 import { useSession } from "@/hooks/useSession";
 import { supabase } from "@/integrations/supabase/client";
-import { InstrumentGrid } from "../index";
+import { InstrumentGrid } from "@/components/InstrumentGrid";
 
 export const Route = createFileRoute("/_authenticated/home")({
   head: () => ({

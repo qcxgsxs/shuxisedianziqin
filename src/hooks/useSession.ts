@@ -21,6 +21,6 @@ export function useSession() {
     });
     return () => sub.subscription.unsubscribe();
   }, []);
-  const username = (user?.user_metadata?.username as string) ?? user?.email?.split("@")[0] ?? "";
+  const username = (user?.user_metadata?.["username"] as string) ?? user?.email?.split("@")[0] ?? "";
   return { user, username, isAdmin, ready };
 }

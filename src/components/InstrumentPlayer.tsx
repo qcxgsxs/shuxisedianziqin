@@ -67,7 +67,7 @@ function Keyboard({ low, high, h }: { low: number; high: number; h: Hook }) {
   );
 }
 
-function Fretboard({ strings, frets, fretless, h }: { strings: number[]; frets: number; fretless?: boolean; h: Hook }) {
+function Fretboard({ strings, frets, fretless, h }: { strings: number[]; frets: number; fretless?: boolean | undefined; h: Hook }) {
   // Real fret spacing: each fret is 2^(-1/12) of the previous one.
   const scale = 1600;
   const pos = (n: number) => scale * (1 - Math.pow(2, -n / 12));
@@ -144,7 +144,7 @@ function Bars({ low, high, h }: { low: number; high: number; h: Hook }) {
   );
 }
 
-const PADS = [
+const PADS: [string, string][] = [
   ["crash", "吊镲"], ["ride", "叮叮镲"], ["openhat", "开踩镲"], ["hihat", "闭踩镲"], ["tom1", "高嗵鼓"],
   ["tom2", "中嗵鼓"], ["snare", "军鼓"], ["floor", "落地嗵"], ["kick", "底鼓"], ["clap", "拍手"],
 ];

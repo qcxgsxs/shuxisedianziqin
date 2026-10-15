@@ -41,9 +41,9 @@ function karplus(c: AudioContext, freq: number, bright: number, seconds: number)
   const decay = 0.996 + Math.min(0.0035, 0.002 * (110 / freq));
   for (let i = 0; i < len; i++) {
     const next = (idx + 1) % period;
-    const v = ring[idx];
+    const v = ring[idx]!;
     d[i] = v;
-    ring[idx] = decay * (bright * v + (1 - bright) * 0.5 * (v + ring[next]));
+    ring[idx] = decay * (bright * v + (1 - bright) * 0.5 * (v + ring[next]!));
     idx = next;
   }
   ksCache.set(key, buf);
@@ -82,7 +82,7 @@ export function playNote(midi: number, timbre: Timbre, velocity = 0.8): Voice {
       o.type = i === 0 ? "triangle" : "sine";
       o.frequency.value = f * p * (1 + 0.0004 * p * p);
       const pg = c.createGain();
-      pg.gain.value = amps[i];
+      pg.gain.value = amps[i]!;
       o.connect(pg);
       pg.connect(lp);
       o.start(t);
@@ -145,8 +145,8 @@ export function playNote(midi: number, timbre: Timbre, velocity = 0.8): Voice {
       o.type = "sine";
       o.frequency.value = f * p;
       const pg = c.createGain();
-      pg.gain.setValueAtTime([1, 0.3, 0.1][i], t);
-      pg.gain.exponentialRampToValueAtTime(0.001, t + [1.2, 0.3, 0.1][i]);
+      pg.gain.setValueAtTime([1, 0.3, 0.1][i]!, t);
+      pg.gain.exponentialRampToValueAtTime(0.001, t + [1.2, 0.3, 0.1][i]!);
       o.connect(pg);
       pg.connect(g);
       o.start(t);
@@ -161,9 +161,9 @@ export function playNote(midi: number, timbre: Timbre, velocity = 0.8): Voice {
     types.forEach((ty, i) => {
       const o = c.createOscillator();
       o.type = ty;
-      o.frequency.value = f * mults[i];
+      o.frequency.value = f * mults[i]!;
       const pg = c.createGain();
-      pg.gain.value = timbre === "organ" ? [0.5, 0.3, 0.15][i] : 0.12;
+      pg.gain.value = timbre === "organ" ? [0.5, 0.3, 0.15][i]! : 0.12;
       o.connect(pg);
       pg.connect(g);
       o.start(t);

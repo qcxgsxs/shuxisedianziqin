@@ -33,7 +33,7 @@ export type Layout =
 
 export type Instrument = { id: string; name: string; desc: string; timbre: Timbre; layout: Layout; bg: string; sustain?: boolean };
 
-const pick = (id: string) => ALL[[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % ALL.length];
+const pick = (id: string) => ALL[[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % ALL.length]!;
 
 // Pentatonic D-major guzheng: 21 strings D2..D6
 const guzheng: number[] = [];

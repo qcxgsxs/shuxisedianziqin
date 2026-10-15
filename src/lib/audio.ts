@@ -43,7 +43,7 @@ function karplus(c: AudioContext, freq: number, bright: number, seconds: number)
     const next = (idx + 1) % period;
     const v = ring[idx];
     d[i] = v;
-    ring[idx] = decay * (bright * v + (1 - bright) * ring[next]) * 0.5 + decay * 0.5 * (v + ring[next]) * (1 - 0.5);
+    ring[idx] = decay * (bright * v + (1 - bright) * 0.5 * (v + ring[next]));
     idx = next;
   }
   ksCache.set(key, buf);

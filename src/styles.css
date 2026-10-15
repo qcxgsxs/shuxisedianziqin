@@ -169,8 +169,16 @@
     border: 1.5px solid var(--outline);
     box-shadow: 0 0 2px var(--outline-shadow), inset 0 0 2px var(--outline-shadow);
   }
-  .ghost-btn { @apply ghost-box ghost-text rounded-full px-5 py-2 text-lg transition-transform active:scale-95; }
-  .ghost-input { @apply ghost-box ghost-text w-full rounded-xl px-4 py-3 text-lg outline-none; caret-color: var(--outline); }
+  .ghost-btn, .ghost-input {
+    background: transparent; border: 1.5px solid var(--outline);
+    box-shadow: 0 0 2px var(--outline-shadow), inset 0 0 2px var(--outline-shadow);
+    color: transparent; -webkit-text-stroke: 1px var(--outline); text-shadow: 0 0 2px var(--outline-shadow);
+    font-family: var(--font-display); font-size: 1.125rem;
+  }
+  .ghost-btn { border-radius: 9999px; padding: 0.5rem 1.25rem; transition: transform .1s; }
+  .ghost-btn:active { transform: scale(.95); }
+  .ghost-btn:disabled { opacity: .5; }
+  .ghost-input { width: 100%; border-radius: 0.75rem; padding: 0.75rem 1rem; outline: none; caret-color: var(--outline); }
   .ghost-input::placeholder { color: transparent; -webkit-text-stroke: 0.5px var(--outline); }
   .pressed { border-color: var(--outline-active) !important; box-shadow: 0 0 12px var(--outline-active), inset 0 0 12px var(--outline-active) !important; }
 }

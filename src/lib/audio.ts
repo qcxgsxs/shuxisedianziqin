@@ -254,7 +254,12 @@ export class Recorder {
   private mr: MediaRecorder | null = null;
   private chunks: Blob[] = [];
   private startedAt = 0;
+  private off: (() => void) | null = null;
+  events: { n: number | string; ms: number }[] = [];
   start() {
+    this.events = [];
+    const t0 = performance.now();
+    this.off = onNote((e) => this.events.push({ n: e.n, ms: Math.round(e.t - t0) }));
     const { streamDest } = getCtx();
     const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find((m) =>
       typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m),
@@ -268,6 +273,7 @@ export class Recorder {
   stop(): Promise<{ blob: Blob; durationMs: number; ext: string }> {
     return new Promise((resolve) => {
       const mr = this.mr!;
+      this.off?.();
       mr.onstop = () => {
         const type = mr.mimeType || "audio/webm";
         const ext = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm";

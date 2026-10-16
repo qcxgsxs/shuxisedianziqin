@@ -52,7 +52,14 @@ function karplus(c: AudioContext, freq: number, bright: number, seconds: number)
 
 export type Voice = { stop: () => void };
 
-export function playNote(midi: number, timbre: Timbre, velocity = 0.8): Voice {
+// Note-event bus: recordings log what was played so AI can analyse rhythm & pitch.
+export type NoteEvent = { n: number | string; t: number };
+const noteListeners = new Set<(e: NoteEvent) => void>();
+export function onNote(fn: (e: NoteEvent) => void) { noteListeners.add(fn); return () => { noteListeners.delete(fn); }; }
+function emitNote(n: number | string) { const t = performance.now(); noteListeners.forEach((f) => f({ n, t })); }
+
+export function playNote(midi: number, timbre: Timbre, velocity = 0.8, silent = false): Voice {
+  if (!silent) emitNote(midi);
   const { ctx: c, master: out } = getCtx();
   const f = midiToFreq(midi);
   const t = c.currentTime;
@@ -191,6 +198,7 @@ export function playNote(midi: number, timbre: Timbre, velocity = 0.8): Voice {
 }
 
 export function playDrum(kind: string) {
+  emitNote(kind);
   const { ctx: c, master: out } = getCtx();
   const t = c.currentTime;
   const g = c.createGain();
@@ -246,7 +254,12 @@ export class Recorder {
   private mr: MediaRecorder | null = null;
   private chunks: Blob[] = [];
   private startedAt = 0;
+  private off: (() => void) | null = null;
+  events: { n: number | string; ms: number }[] = [];
   start() {
+    this.events = [];
+    const t0 = performance.now();
+    this.off = onNote((e) => this.events.push({ n: e.n, ms: Math.round(e.t - t0) }));
     const { streamDest } = getCtx();
     const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find((m) =>
       typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m),
@@ -260,6 +273,7 @@ export class Recorder {
   stop(): Promise<{ blob: Blob; durationMs: number; ext: string }> {
     return new Promise((resolve) => {
       const mr = this.mr!;
+      this.off?.();
       mr.onstop = () => {
         const type = mr.mimeType || "audio/webm";
         const ext = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm";

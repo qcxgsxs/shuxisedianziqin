@@ -2,6 +2,9 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Page } from "@/components/Page";
 import { InstrumentPlayer } from "@/components/InstrumentPlayer";
 import { RecordButton } from "@/components/RecordButton";
+import { Metronome } from "@/components/Metronome";
+import { AiStudio } from "@/components/AiStudio";
+import { useCallback, useState } from "react";
 import { getInstrument } from "@/lib/instruments";
 
 export const Route = createFileRoute("/play/$id")({
@@ -24,6 +27,8 @@ export const Route = createFileRoute("/play/$id")({
 function Play() {
   const { id } = Route.useLoaderData();
   const inst = getInstrument(id)!;
+  const [tempo, setTempo] = useState({ bpm: 90, sig: "4/4", on: true });
+  const onBpm = useCallback((bpm: number, sig: string) => setTempo({ bpm, sig, on: true }), []);
   return (
     <Page bg={inst.bg} back="/">
       <div className="space-y-5 py-4">
@@ -32,7 +37,9 @@ function Play() {
           <p className="text-sm">{inst.desc}</p>
         </div>
         <InstrumentPlayer key={inst.id} inst={inst} />
-        <RecordButton instrument={inst.id} name={inst.name} />
+        <Metronome onBpm={onBpm} />
+        <RecordButton instrument={inst.id} name={inst.name} tempo={tempo} />
+        <AiStudio inst={inst} />
         <p className="px-4 text-center text-xs">提示：手机横屏演奏效果更好</p>
       </div>
     </Page>

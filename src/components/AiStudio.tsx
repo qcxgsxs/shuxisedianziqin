@@ -42,7 +42,7 @@ export function AiStudio({ inst }: { inst: Instrument }) {
     setBusy("play"); cancel.current = false; setMsg("AI 演奏并录音中…");
     const rec = new Recorder(); rec.start();
     const beat = 60000 / s.bpm;
-    const drums = ["kick", "snare", "hihat", "tom"];
+    const drums = ["kick", "snare", "hihat", "tom1"];
     const start = performance.now();
     const voices: Voice[] = [];
     const order = [...s.notes].sort((a, b) => a.t - b.t);

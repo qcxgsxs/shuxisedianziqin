@@ -52,7 +52,14 @@ function karplus(c: AudioContext, freq: number, bright: number, seconds: number)
 
 export type Voice = { stop: () => void };
 
-export function playNote(midi: number, timbre: Timbre, velocity = 0.8): Voice {
+// Note-event bus: recordings log what was played so AI can analyse rhythm & pitch.
+export type NoteEvent = { n: number | string; t: number };
+const noteListeners = new Set<(e: NoteEvent) => void>();
+export function onNote(fn: (e: NoteEvent) => void) { noteListeners.add(fn); return () => { noteListeners.delete(fn); }; }
+function emitNote(n: number | string) { const t = performance.now(); noteListeners.forEach((f) => f({ n, t })); }
+
+export function playNote(midi: number, timbre: Timbre, velocity = 0.8, silent = false): Voice {
+  if (!silent) emitNote(midi);
   const { ctx: c, master: out } = getCtx();
   const f = midiToFreq(midi);
   const t = c.currentTime;
@@ -191,6 +198,7 @@ export function playNote(midi: number, timbre: Timbre, velocity = 0.8): Voice {
 }
 
 export function playDrum(kind: string) {
+  emitNote(kind);
   const { ctx: c, master: out } = getCtx();
   const t = c.currentTime;
   const g = c.createGain();

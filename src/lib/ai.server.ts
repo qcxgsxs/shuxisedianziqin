@@ -17,7 +17,7 @@ export async function askAi(system: string, prompt: string, opts: { webSearch?: 
     system,
     prompt,
     maxRetries: 0,
-    ...(opts.webSearch ? { tools: { web_search: provider.tools.webSearch({}) } } : {}),
+    ...(opts.webSearch ? { tools: { web_search: provider.tools.webSearch({}) as any } } : {}),
     providerOptions: {
       openai: { forceReasoning: true, reasoningEffort: "low", reasoningSummary: "auto", store: false, include: ["reasoning.encrypted_content"] },
     },

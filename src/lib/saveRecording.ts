@@ -4,7 +4,7 @@ import { nextRecordingTitle } from "./naming";
 export async function saveRecording(opts: {
   userId: string; instrument: string; name: string; isAi: boolean;
   blob: Blob; ext: string; durationMs: number;
-  events?: unknown; bpm?: number | null; timeSig?: string | null;
+  events?: unknown; bpm?: number | null | undefined; timeSig?: string | null | undefined;
 }) {
   const id = crypto.randomUUID();
   const path = `${opts.userId}/${id}.${opts.ext}`;

@@ -58,29 +58,47 @@ export type Database = {
       }
       recordings: {
         Row: {
+          analysis: string | null
+          bpm: number | null
           created_at: string
           duration_ms: number
+          events: Json | null
           id: string
           instrument: string
+          is_ai: boolean
           storage_path: string
+          tags: string[]
+          time_sig: string | null
           title: string
           user_id: string
         }
         Insert: {
+          analysis?: string | null
+          bpm?: number | null
           created_at?: string
           duration_ms?: number
+          events?: Json | null
           id?: string
           instrument: string
+          is_ai?: boolean
           storage_path: string
+          tags?: string[]
+          time_sig?: string | null
           title: string
           user_id: string
         }
         Update: {
+          analysis?: string | null
+          bpm?: number | null
           created_at?: string
           duration_ms?: number
+          events?: Json | null
           id?: string
           instrument?: string
+          is_ai?: boolean
           storage_path?: string
+          tags?: string[]
+          time_sig?: string | null
           title?: string
           user_id?: string
         }

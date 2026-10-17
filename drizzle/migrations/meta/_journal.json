@@ -8,6 +8,13 @@
       "when": 1792026976814,
       "tag": "0000_init_piano_app",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1792209467416,
+      "tag": "0001_recording_tags_analysis",
+      "breakpoints": true
     }
   ]
 }

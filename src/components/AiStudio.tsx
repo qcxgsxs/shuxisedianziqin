@@ -35,7 +35,7 @@ export function AiStudio({ inst }: { inst: Instrument }) {
       const s = await find({ data: { song: song.trim(), instrument: inst.name, low, high } });
       setScore(s); setMsg("");
       return s;
-    } catch (e) { setMsg((e as Error).message); } finally { setBusy(""); }
+    } catch (e) { setMsg((e as Error).message); return undefined; } finally { setBusy(""); }
   };
 
   const perform = async (s: Score) => {

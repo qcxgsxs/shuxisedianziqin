@@ -58,7 +58,61 @@ const noteListeners = new Set<(e: NoteEvent) => void>();
 export function onNote(fn: (e: NoteEvent) => void) { noteListeners.add(fn); return () => { noteListeners.delete(fn); }; }
 function emitNote(n: number | string) { const t = performance.now(); noteListeners.forEach((f) => f({ n, t })); }
 
-export function playNote(midi: number, timbre: Timbre, velocity = 0.8, silent = false): Voice {
+// ---- Real instrument samples (FluidR3 GM soundfont, one mp3 per note) ----
+const SF = "https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/";
+const FLAT = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+const sampleBuf = new Map<string, AudioBuffer>();
+const sampleLoad = new Map<string, Promise<AudioBuffer | null>>();
+const clampSample = (m: number) => Math.min(108, Math.max(21, m));
+export function loadSample(gm: string, midi: number): Promise<AudioBuffer | null> {
+  const m = clampSample(midi);
+  const key = `${gm}:${m}`;
+  const hit = sampleBuf.get(key);
+  if (hit) return Promise.resolve(hit);
+  let p = sampleLoad.get(key);
+  if (!p) {
+    p = fetch(`${SF}${gm}-mp3/${FLAT[m % 12]}${Math.floor(m / 12) - 1}.mp3`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+      .then((b) => getCtx().ctx.decodeAudioData(b))
+      .then((buf) => { sampleBuf.set(key, buf); return buf; })
+      .catch(() => { sampleLoad.delete(key); return null; });
+    sampleLoad.set(key, p);
+  }
+  return p;
+}
+export async function preloadSamples(gm: string, low: number, high: number, onProgress?: (done: number, total: number) => void) {
+  const notes: number[] = [];
+  for (let m = clampSample(low); m <= clampSample(high); m++) notes.push(m);
+  let done = 0;
+  const queue = [...notes];
+  const worker = async () => { while (queue.length) { await loadSample(gm, queue.shift()!); onProgress?.(++done, notes.length); } };
+  await Promise.all(Array.from({ length: 6 }, worker));
+}
+
+export function playNote(midi: number, timbre: Timbre, velocity = 0.8, silent = false, sample?: string, loop = false): Voice {
+  if (sample) {
+    const m = clampSample(midi);
+    const buf = sampleBuf.get(`${sample}:${m}`);
+    if (buf) {
+      if (!silent) emitNote(midi);
+      const { ctx: c, master: out } = getCtx();
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.value = Math.pow(2, (midi - m) / 12);
+      if (loop && buf.duration > 1.2) { src.loop = true; src.loopStart = 0.6; src.loopEnd = buf.duration - 0.3; }
+      const g = c.createGain();
+      g.gain.value = velocity * 1.2;
+      src.connect(g); g.connect(out);
+      const t = c.currentTime;
+      src.start(t);
+      return { stop: () => { const n = c.currentTime; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.exponentialRampToValueAtTime(0.001, n + 0.35); src.stop(n + 0.4); } };
+    }
+    void loadSample(sample, midi);
+  }
+  return synthNote(midi, timbre, velocity, silent);
+}
+
+function synthNote(midi: number, timbre: Timbre, velocity: number, silent: boolean): Voice {
   if (!silent) emitNote(midi);
   const { ctx: c, master: out } = getCtx();
   const f = midiToFreq(midi);

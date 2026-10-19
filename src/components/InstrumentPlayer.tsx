@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
-import { getCtx, isBlack, midiName, playDrum, playNote, type Voice } from "@/lib/audio";
+import { getCtx, isBlack, midiName, playDrum, playNote, preloadSamples, type Voice } from "@/lib/audio";
+import { useHint } from "@/lib/hint";
 import type { Instrument } from "@/lib/instruments";
 
-type Hook = { down: (id: string, midi: number) => void; up: (id: string) => void; active: Set<string> };
+type Hook = { down: (id: string, midi: number) => void; up: (id: string) => void; active: Set<string>; hint: number | null };
 
 function useVoices(inst: Instrument): Hook {
   const voices = useRef(new Map<string, Voice>());
@@ -10,9 +11,9 @@ function useVoices(inst: Instrument): Hook {
   const down = useCallback((id: string, midi: number) => {
     getCtx();
     voices.current.get(id)?.stop();
-    voices.current.set(id, playNote(midi, inst.timbre));
+    voices.current.set(id, playNote(midi, inst.timbre, 0.8, false, inst.sample, !!inst.sustain));
     setActive((s) => new Set(s).add(id));
-  }, [inst.timbre]);
+  }, [inst.timbre, inst.sample, inst.sustain]);
   const up = useCallback((id: string) => {
     const v = voices.current.get(id);
     if (v && inst.sustain) v.stop();
@@ -21,7 +22,8 @@ function useVoices(inst: Instrument): Hook {
     setActive((s) => { const n = new Set(s); n.delete(id); return n; });
   }, [inst.sustain, inst.timbre]);
   useEffect(() => () => voices.current.forEach((v) => v.stop()), []);
-  return { down, up, active };
+  const hint = useHint();
+  return { down, up, active, hint };
 }
 
 function press(h: Hook, id: string, midi: number) {
@@ -48,7 +50,7 @@ function Keyboard({ low, high, h }: { low: number; high: number; h: Hook }) {
       <div className="relative select-none" style={{ width: whites.length * W, height: 220 }}>
         {whites.map((m, i) => (
           <button key={m} aria-label={midiName(m)} {...press(h, `k${m}`, m)}
-            className={`ghost-box absolute top-0 flex items-end justify-center rounded-b-md pb-2 text-[10px] ${h.active.has(`k${m}`) ? "pressed" : ""}`}
+            className={`ghost-box absolute top-0 flex items-end justify-center rounded-b-md pb-2 text-[10px] ${h.active.has(`k${m}`) ? "pressed" : h.hint === m ? "hint" : ""}`}
             style={{ left: i * W, width: W, height: 220, touchAction: "none" }}>
             {m % 12 === 0 ? midiName(m) : ""}
           </button>
@@ -57,7 +59,7 @@ function Keyboard({ low, high, h }: { low: number; high: number; h: Hook }) {
           const i = whites.filter((w) => w < m).length;
           return (
             <button key={m} aria-label={midiName(m)} {...press(h, `k${m}`, m)}
-              className={`ghost-box absolute top-0 z-10 rounded-b-md ${h.active.has(`k${m}`) ? "pressed" : ""}`}
+              className={`ghost-box absolute top-0 z-10 rounded-b-md ${h.active.has(`k${m}`) ? "pressed" : h.hint === m ? "hint" : ""}`}
               style={{ left: i * W - W * 0.3, width: W * 0.6, height: 135, touchAction: "none", borderWidth: 3 }} />
           );
         })}
@@ -84,7 +86,7 @@ function Fretboard({ strings, frets, fretless, h }: { strings: number[]; frets: 
               const id = `s${si}f${f}`;
               return (
                 <button key={f} {...press(h, id, m)} aria-label={midiName(m)}
-                  className={`relative flex items-center justify-center text-[10px] ${h.active.has(id) ? "pressed" : ""}`}
+                  className={`relative flex items-center justify-center text-[10px] ${h.active.has(id) ? "pressed" : h.hint === m ? "hint" : ""}`}
                   style={{ width: w, touchAction: "none", borderRight: f === 0 ? "4px solid var(--outline)" : fretless ? "1px dashed var(--outline-shadow)" : "2px solid var(--outline)" }}>
                   <span className="pointer-events-none absolute inset-x-0 top-1/2" style={{ borderTop: `${1 + (rows.length - si) * 0.4}px solid var(--outline)` }} />
                   <span className="relative">{f === 0 ? `${midiName(m)} 空弦` : w > 36 ? midiName(m) : ""}</span>
@@ -111,7 +113,7 @@ function Strings({ notes, h }: { notes: number[]; h: Hook }) {
           const red = m % 12 === 0; const blue = m % 12 === 5;
           return (
             <button key={i} {...press(h, id, m)} aria-label={midiName(m)}
-              className={`flex w-[26px] flex-col items-center justify-end ${h.active.has(id) ? "pressed" : ""}`}
+              className={`flex w-[26px] flex-col items-center justify-end ${h.active.has(id) ? "pressed" : h.hint === m ? "hint" : ""}`}
               style={{ height: 300 - i * (120 / notes.length), touchAction: "none" }}>
               <span className="w-0 flex-1" style={{ borderLeft: `${red || blue ? 3 : 1.5}px ${blue ? "dashed" : "solid"} var(--outline)` }} />
               <span className="text-[9px]">{midiName(m)}</span>
@@ -130,7 +132,7 @@ function Bars({ low, high, h }: { low: number; high: number; h: Hook }) {
   const sharps = all.filter(isBlack);
   const bar = (m: number) => (
     <button key={m} {...press(h, `b${m}`, m)} aria-label={midiName(m)}
-      className={`ghost-box flex w-[34px] shrink-0 items-end justify-center rounded-md pb-1 text-[9px] ${h.active.has(`b${m}`) ? "pressed" : ""}`}
+      className={`ghost-box flex w-[34px] shrink-0 items-end justify-center rounded-md pb-1 text-[9px] ${h.active.has(`b${m}`) ? "pressed" : h.hint === m ? "hint" : ""}`}
       style={{ height: 170 - (m - low) * 1.6, touchAction: "none" }}>{midiName(m)}</button>
   );
   return (
@@ -160,8 +162,32 @@ function Drums() {
   );
 }
 
+export function noteRange(inst: Instrument): [number, number] {
+  const l = inst.layout;
+  if (l.kind === "keyboard" || l.kind === "bars") return [l.low, l.high];
+  if (l.kind === "strings") return [Math.min(...l.notes), Math.max(...l.notes)];
+  if (l.kind === "fretboard") return [Math.min(...l.strings), Math.max(...l.strings) + l.frets];
+  return [36, 84];
+}
+
 export function InstrumentPlayer({ inst }: { inst: Instrument }) {
   const h = useVoices(inst);
+  const l = inst.layout;
+  const [load, setLoad] = useState<[number, number] | null>(null);
+  useEffect(() => {
+    if (!inst.sample) return;
+    const [lo, hi] = noteRange(inst);
+    void preloadSamples(inst.sample, lo, hi, (d, t) => setLoad([d, t]));
+  }, [inst]);
+  return (
+    <>
+      {inst.sample && load && load[0] < load[1] && <p className="text-center text-sm">正在加载真实{inst.name}音色 {load[0]}/{load[1]}…</p>}
+      <Body inst={inst} h={h} />
+    </>
+  );
+}
+
+function Body({ inst, h }: { inst: Instrument; h: Hook }) {
   const l = inst.layout;
   if (l.kind === "keyboard") return <Keyboard low={l.low} high={l.high} h={h} />;
   if (l.kind === "fretboard") return <Fretboard strings={l.strings} frets={l.frets} fretless={l.fretless} h={h} />;

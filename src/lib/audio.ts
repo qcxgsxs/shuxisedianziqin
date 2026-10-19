@@ -58,7 +58,61 @@ const noteListeners = new Set<(e: NoteEvent) => void>();
 export function onNote(fn: (e: NoteEvent) => void) { noteListeners.add(fn); return () => { noteListeners.delete(fn); }; }
 function emitNote(n: number | string) { const t = performance.now(); noteListeners.forEach((f) => f({ n, t })); }
 
-export function playNote(midi: number, timbre: Timbre, velocity = 0.8, silent = false): Voice {
+// ---- Real instrument samples (FluidR3 GM soundfont, one mp3 per note) ----
+const SF = "https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/";
+const FLAT = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+const sampleBuf = new Map<string, AudioBuffer>();
+const sampleLoad = new Map<string, Promise<AudioBuffer | null>>();
+const clampSample = (m: number) => Math.min(108, Math.max(21, m));
+export function loadSample(gm: string, midi: number): Promise<AudioBuffer | null> {
+  const m = clampSample(midi);
+  const key = `${gm}:${m}`;
+  const hit = sampleBuf.get(key);
+  if (hit) return Promise.resolve(hit);
+  let p = sampleLoad.get(key);
+  if (!p) {
+    p = fetch(`${SF}${gm}-mp3/${FLAT[m % 12]}${Math.floor(m / 12) - 1}.mp3`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+      .then((b) => getCtx().ctx.decodeAudioData(b))
+      .then((buf) => { sampleBuf.set(key, buf); return buf; })
+      .catch(() => { sampleLoad.delete(key); return null; });
+    sampleLoad.set(key, p);
+  }
+  return p;
+}
+export async function preloadSamples(gm: string, low: number, high: number, onProgress?: (done: number, total: number) => void) {
+  const notes: number[] = [];
+  for (let m = clampSample(low); m <= clampSample(high); m++) notes.push(m);
+  let done = 0;
+  const queue = [...notes];
+  const worker = async () => { while (queue.length) { await loadSample(gm, queue.shift()!); onProgress?.(++done, notes.length); } };
+  await Promise.all(Array.from({ length: 6 }, worker));
+}
+
+export function playNote(midi: number, timbre: Timbre, velocity = 0.8, silent = false, sample?: string, loop = false): Voice {
+  if (sample) {
+    const m = clampSample(midi);
+    const buf = sampleBuf.get(`${sample}:${m}`);
+    if (buf) {
+      if (!silent) emitNote(midi);
+      const { ctx: c, master: out } = getCtx();
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.value = Math.pow(2, (midi - m) / 12);
+      if (loop && buf.duration > 1.2) { src.loop = true; src.loopStart = 0.6; src.loopEnd = buf.duration - 0.3; }
+      const g = c.createGain();
+      g.gain.value = velocity * 1.2;
+      src.connect(g); g.connect(out);
+      const t = c.currentTime;
+      src.start(t);
+      return { stop: () => { const n = c.currentTime; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.exponentialRampToValueAtTime(0.001, n + 0.35); src.stop(n + 0.4); } };
+    }
+    void loadSample(sample, midi);
+  }
+  return synthNote(midi, timbre, velocity, silent);
+}
+
+function synthNote(midi: number, timbre: Timbre, velocity: number, silent: boolean): Voice {
   if (!silent) emitNote(midi);
   const { ctx: c, master: out } = getCtx();
   const f = midiToFreq(midi);
@@ -260,7 +314,8 @@ export class Recorder {
     this.events = [];
     const t0 = performance.now();
     this.off = onNote((e) => this.events.push({ n: e.n, ms: Math.round(e.t - t0) }));
-    const { streamDest } = getCtx();
+    const { streamDest, ctx: c } = getCtx();
+    void c.resume();
     const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find((m) =>
       typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m),
     );
@@ -277,9 +332,32 @@ export class Recorder {
       mr.onstop = () => {
         const type = mr.mimeType || "audio/webm";
         const ext = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm";
-        resolve({ blob: new Blob(this.chunks, { type }), durationMs: Date.now() - this.startedAt, ext });
+        const raw = new Blob(this.chunks, { type });
+        const durationMs = Date.now() - this.startedAt;
+        // Convert to WAV so every phone (iPhone & Android) can play and download it.
+        toWav(raw).then((wav) => resolve({ blob: wav, durationMs, ext: "wav" }))
+          .catch(() => resolve({ blob: raw, durationMs, ext }));
       };
       mr.stop();
     });
   }
+}
+
+// Decode any recorded blob and re-encode as 16-bit mono 22.05 kHz WAV.
+export async function toWav(blob: Blob, rate = 22050): Promise<Blob> {
+  const { ctx: c } = getCtx();
+  const decoded = await c.decodeAudioData(await blob.arrayBuffer());
+  const len = Math.max(1, Math.ceil(decoded.duration * rate));
+  const off = new OfflineAudioContext(1, len, rate);
+  const src = off.createBufferSource();
+  src.buffer = decoded; src.connect(off.destination); src.start();
+  const data = (await off.startRendering()).getChannelData(0);
+  const buf = new ArrayBuffer(44 + data.length * 2);
+  const v = new DataView(buf);
+  const w = (o: number, str: string) => [...str].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+  w(0, "RIFF"); v.setUint32(4, 36 + data.length * 2, true); w(8, "WAVE"); w(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, data.length * 2, true);
+  for (let i = 0; i < data.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, data[i]!)) * 0x7fff, true);
+  return new Blob([buf], { type: "audio/wav" });
 }

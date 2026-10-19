@@ -37,3 +37,27 @@ export function extractJson<T>(text: string): T {
   const raw = m ? m[1]! : text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
   return JSON.parse(raw) as T;
 }
+
+// Audio-understanding call: the model listens to the recording itself.
+export async function askAudio(system: string, prompt: string, audioBase64: string, format: string) {
+  const apiKey = process.env["LOVABLE_API_KEY"];
+  if (!apiKey) throw new Error("AI 未配置");
+  const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "google/gemini-3.8-flash",
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: [{ type: "text", text: prompt }, { type: "input_audio", input_audio: { data: audioBase64, format } }] },
+      ],
+    }),
+  });
+  if (res.status === 429) throw new Error("AI 请求太频繁，请稍后再试");
+  if (res.status === 402) throw new Error("AI 额度已用完，请联系管理员充值");
+  if (!res.ok) { console.error("audio ai", res.status, await res.text()); throw new Error("AI 暂时无法听这段录音，请稍后再试"); }
+  const j = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+  const text = j.choices?.[0]?.message?.content;
+  if (!text) throw new Error("AI 没有返回分析结果");
+  return text;
+}

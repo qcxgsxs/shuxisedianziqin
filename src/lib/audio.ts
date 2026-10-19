@@ -314,7 +314,8 @@ export class Recorder {
     this.events = [];
     const t0 = performance.now();
     this.off = onNote((e) => this.events.push({ n: e.n, ms: Math.round(e.t - t0) }));
-    const { streamDest } = getCtx();
+    const { streamDest, ctx: c } = getCtx();
+    void c.resume();
     const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find((m) =>
       typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m),
     );
@@ -331,9 +332,32 @@ export class Recorder {
       mr.onstop = () => {
         const type = mr.mimeType || "audio/webm";
         const ext = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm";
-        resolve({ blob: new Blob(this.chunks, { type }), durationMs: Date.now() - this.startedAt, ext });
+        const raw = new Blob(this.chunks, { type });
+        const durationMs = Date.now() - this.startedAt;
+        // Convert to WAV so every phone (iPhone & Android) can play and download it.
+        toWav(raw).then((wav) => resolve({ blob: wav, durationMs, ext: "wav" }))
+          .catch(() => resolve({ blob: raw, durationMs, ext }));
       };
       mr.stop();
     });
   }
+}
+
+// Decode any recorded blob and re-encode as 16-bit mono 22.05 kHz WAV.
+export async function toWav(blob: Blob, rate = 22050): Promise<Blob> {
+  const { ctx: c } = getCtx();
+  const decoded = await c.decodeAudioData(await blob.arrayBuffer());
+  const len = Math.max(1, Math.ceil(decoded.duration * rate));
+  const off = new OfflineAudioContext(1, len, rate);
+  const src = off.createBufferSource();
+  src.buffer = decoded; src.connect(off.destination); src.start();
+  const data = (await off.startRendering()).getChannelData(0);
+  const buf = new ArrayBuffer(44 + data.length * 2);
+  const v = new DataView(buf);
+  const w = (o: number, str: string) => [...str].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+  w(0, "RIFF"); v.setUint32(4, 36 + data.length * 2, true); w(8, "WAVE"); w(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, data.length * 2, true);
+  for (let i = 0; i < data.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, data[i]!)) * 0x7fff, true);
+  return new Blob([buf], { type: "audio/wav" });
 }

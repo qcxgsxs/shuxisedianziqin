@@ -13,7 +13,7 @@ export function RecordButton({ instrument, name, tempo }: { instrument: string; 
   if (!ready) return null;
   if (!user) return <p className="text-center">录音功能需 <Link to="/login" className="underline">登录</Link> 后使用</p>;
 
-  const start = () => { rec.current = new Recorder(); rec.current.start(); setState("rec"); setMsg("录音中…"); };
+  const start = () => { try { rec.current = new Recorder(); rec.current.start(); setState("rec"); setMsg("录音中…"); } catch { setMsg("此浏览器不支持录音，请用最新版 Chrome / Safari"); } };
   const stop = async () => {
     setState("saving"); setMsg("正在上传到云端…");
     const r = rec.current!;

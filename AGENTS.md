@@ -14,3 +14,6 @@
 - All sound is synthesized with Web Audio (src/lib/audio.ts); recordings capture the master bus via MediaRecorder and upload to the private "recordings" bucket.
 - AI calls (practice analysis, score search with web search) run server-side via src/lib/ai.server.ts behind authenticated server fns in src/lib/ai.functions.ts; analysis uses note events logged by the Recorder, not raw audio.
 - Recording default titles come from src/lib/naming.ts (per-user numbering, "ai" prefix for AI performances).
+- Instrument sounds use per-note FluidR3 GM soundfont mp3s (gleitz CDN) via `sample` on each instrument, with the Web Audio synth as fallback while loading — free real samples, no bundling.
+- Recordings are converted to WAV on the client before upload — plays/downloads on every phone and can be sent straight to the audio AI model.
+- Recording analysis sends the audio file itself to an audio-capable Gateway chat model (src/lib/ai.server.ts askAudio) — the AI listens rather than reading key events only.

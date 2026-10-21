@@ -13,6 +13,8 @@ export const Route = createFileRoute("/_authenticated/admin")({
       { name: "description", content: "管理员为用户生成重设密码链接。" },
       { property: "og:title", content: "用户管理 · 七彩星光电子琴" },
       { property: "og:description", content: "管理员后台。" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
     ],
   }),

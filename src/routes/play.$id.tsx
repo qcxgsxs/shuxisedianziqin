@@ -3,7 +3,7 @@ import { Page } from "@/components/Page";
 import { InstrumentPlayer } from "@/components/InstrumentPlayer";
 import { RecordButton } from "@/components/RecordButton";
 import { Metronome } from "@/components/Metronome";
-import { AiStudio } from "@/components/AiStudio";
+import { SheetSearch } from "@/components/SheetSearch";
 import { useCallback, useState } from "react";
 import { getInstrument } from "@/lib/instruments";
 
@@ -19,6 +19,8 @@ export const Route = createFileRoute("/play/$id")({
       { name: "description", content: loaderData ? `在线演奏${loaderData.name}（${loaderData.desc}）` : "在线演奏乐器" },
       { property: "og:title", content: loaderData ? `${loaderData.name} · 七彩星光电子琴` : "七彩星光电子琴" },
       { property: "og:description", content: "按下琴键即可发声，登录后可录音存云端。" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Play,
@@ -26,9 +28,10 @@ export const Route = createFileRoute("/play/$id")({
 
 function Play() {
   const { id } = Route.useLoaderData();
-  const inst = getInstrument(id)!;
+  const inst = getInstrument(id);
   const [tempo, setTempo] = useState({ bpm: 90, sig: "4/4", on: true });
   const onBpm = useCallback((bpm: number, sig: string) => setTempo({ bpm, sig, on: true }), []);
+  if (!inst) throw notFound();
   return (
     <Page bg={inst.bg} back="/">
       <div className="space-y-5 py-4">
@@ -39,7 +42,7 @@ function Play() {
         <InstrumentPlayer key={inst.id} inst={inst} />
         <Metronome onBpm={onBpm} />
         <RecordButton instrument={inst.id} name={inst.name} tempo={tempo} />
-        <AiStudio inst={inst} />
+        <SheetSearch instrument={inst.name} />
         <p className="px-4 text-center text-xs">提示：手机横屏演奏效果更好</p>
       </div>
     </Page>

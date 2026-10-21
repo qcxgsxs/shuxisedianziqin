@@ -12,6 +12,8 @@ export const Route = createFileRoute("/register")({
       { name: "description", content: "用用户名和密码注册七彩星光电子琴账号。" },
       { property: "og:title", content: "注册 · 七彩星光电子琴" },
       { property: "og:description", content: "注册后可使用云端录音。" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Register,

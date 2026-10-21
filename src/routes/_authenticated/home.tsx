@@ -13,6 +13,8 @@ export const Route = createFileRoute("/_authenticated/home")({
       { name: "description", content: "选择乐器演奏、管理云端录音。" },
       { property: "og:title", content: "我的主页 · 七彩星光电子琴" },
       { property: "og:description", content: "用户与管理员主页。" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Home,

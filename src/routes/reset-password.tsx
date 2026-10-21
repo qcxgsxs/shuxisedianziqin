@@ -14,6 +14,8 @@ export const Route = createFileRoute("/reset-password")({
       { name: "description", content: "使用管理员提供的链接重设密码。" },
       { property: "og:title", content: "重设密码 · 七彩星光电子琴" },
       { property: "og:description", content: "管理员重设密码链接。" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
     ],
   }),

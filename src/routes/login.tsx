@@ -14,6 +14,8 @@ export const Route = createFileRoute("/login")({
       { name: "description", content: "登录七彩星光电子琴，使用云端录音功能。" },
       { property: "og:title", content: "登录 · 七彩星光电子琴" },
       { property: "og:description", content: "用户与管理员登录入口。" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Login,

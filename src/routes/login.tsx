@@ -45,7 +45,7 @@ function Login() {
         {err && <p className="text-center">{err}</p>}
         <button className="ghost-btn" disabled={busy}>{busy ? "登录中…" : "登录"}</button>
         <p className="text-center text-sm">没有账号？<Link to="/register" className="underline">去注册</Link></p>
-        <p className="text-center text-xs">忘记密码？请联系管理员获取重设密码链接</p>
+        <Link to="/reset-password" className="text-center text-xs">忘记密码？提交申请，由管理员核实后重设</Link>
       </form>
     </Page>
   );

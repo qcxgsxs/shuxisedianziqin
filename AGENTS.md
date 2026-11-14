@@ -9,7 +9,7 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Accounts are username-only: auth uses a synthetic email from src/lib/username.ts (auto-confirm on); password resets go through admin-generated one-time tokens, never email.
+- Accounts are username-only: auth uses a synthetic email from src/lib/username.ts (auto-confirm on); password resets are requester-bound requests (claim secret kept in the requesting browser) that an admin approves after verifying identity, because there is no email/phone channel and bearer links enable takeover.
 - The admin account is created/repaired server-side on login when the ADMIN_PASSWORD secret matches; roles live in user_roles.
 - All sound is synthesized with Web Audio (src/lib/audio.ts); recordings capture the master bus via MediaRecorder and upload to the private "recordings" bucket.
 - Playable scores use validated deterministic note/duration data with bundled public-domain teaching arrangements and private user-owned cloud imports; no model calls are required.

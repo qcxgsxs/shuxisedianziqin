@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      password_reset_requests: {
+        Row: {
+          approved_at: string | null
+          claim_hash: string
+          code: string
+          created_at: string
+          expires_at: string
+          id: string
+          status: string
+          user_id: string | null
+          username: string
+        }
+        Insert: {
+          approved_at?: string | null
+          claim_hash: string
+          code: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          status?: string
+          user_id?: string | null
+          username: string
+        }
+        Update: {
+          approved_at?: string | null
+          claim_hash?: string
+          code?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          status?: string
+          user_id?: string | null
+          username?: string
+        }
+        Relationships: []
+      }
       password_reset_tokens: {
         Row: {
           created_at: string

@@ -3,7 +3,7 @@ import { Page } from "@/components/Page";
 import { InstrumentPlayer } from "@/components/InstrumentPlayer";
 import { RecordButton } from "@/components/RecordButton";
 import { Metronome } from "@/components/Metronome";
-import { SheetSearch } from "@/components/SheetSearch";
+import { ScoreLibrary } from "@/components/ScoreLibrary";
 import { useCallback, useState } from "react";
 import { getInstrument } from "@/lib/instruments";
 
@@ -42,7 +42,7 @@ function Play() {
         <InstrumentPlayer key={inst.id} inst={inst} />
         <Metronome onBpm={onBpm} />
         <RecordButton instrument={inst.id} name={inst.name} tempo={tempo} />
-        <SheetSearch instrument={inst.name} />
+        <ScoreLibrary instrument={inst} />
         <p className="px-4 text-center text-xs">提示：手机横屏演奏效果更好</p>
       </div>
     </Page>

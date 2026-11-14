@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 export function InstrumentView({ locked, onLock, children }: {locked:boolean; onLock:(locked:boolean)=>void; children:ReactNode}) {
   const [angle,setAngle] = useState(0);
   const [scale,setScale] = useState(1);
-  return <TransformWrapper minScale={.18} maxScale={2.5} initialScale={1} disabled={locked} limitToBounds={false} doubleClick={{disabled:true}} onTransformed={(_,state)=>setScale(state.scale)}>
+  return <TransformWrapper minScale={.18} maxScale={2.5} initialScale={1} disabled={locked} limitToBounds={false} doubleClick={{disabled:true}} onTransform={(_,state)=>setScale(state.scale)}>
     {({zoomIn,zoomOut,resetTransform}) => <section aria-label="乐器位置调整" className="space-y-3">
       <div className="flex flex-wrap items-center justify-center gap-2 px-3">
         <Button variant="photo" size="icon" title="缩小" aria-label="缩小" disabled={locked} onClick={()=>zoomOut()}><ZoomOut /></Button>

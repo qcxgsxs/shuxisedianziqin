@@ -3,7 +3,6 @@ import { Page } from "@/components/Page";
 import { BG } from "@/lib/instruments";
 import { InstrumentGrid } from "@/components/InstrumentGrid";
 import { useSession } from "@/hooks/useSession";
-import { SheetSearch } from "@/components/SheetSearch";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -31,7 +30,7 @@ function Index() {
           : <div className="flex gap-3"><Link to="/login" className="ghost-btn">登录</Link><Link to="/register" className="ghost-btn">注册</Link></div>)}
       </div>
       <InstrumentGrid />
-      <SheetSearch />
+      <div className="py-5 text-center"><Link to="/scores" className="ghost-btn">免费曲谱库</Link></div>
     </Page>
   );
 }

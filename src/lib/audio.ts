@@ -80,12 +80,13 @@ export function loadSample(gm: string, midi: number): Promise<AudioBuffer | null
   }
   return p;
 }
-export async function preloadSamples(gm: string, low: number, high: number, onProgress?: (done: number, total: number) => void) {
+export async function preloadSamples(gm: string, low: number, high: number, onProgress?: (done: number, total: number, failed:number) => void) {
   const notes: number[] = [];
   for (let m = clampSample(low); m <= clampSample(high); m++) notes.push(m);
   let done = 0;
+  let failed = 0;
   const queue = [...notes];
-  const worker = async () => { while (queue.length) { await loadSample(gm, queue.shift()!); onProgress?.(++done, notes.length); } };
+  const worker = async () => { while (queue.length) { const note=queue.shift(); if(note === undefined) break; if(!await loadSample(gm, note)) failed++; onProgress?.(++done, notes.length, failed); } };
   await Promise.all(Array.from({ length: 6 }, worker));
 }
 
@@ -105,7 +106,8 @@ export function playNote(midi: number, timbre: Timbre, velocity = 0.8, silent = 
       src.connect(g); g.connect(out);
       const t = c.currentTime;
       src.start(t);
-      return { stop: () => { const n = c.currentTime; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.exponentialRampToValueAtTime(0.001, n + 0.35); src.stop(n + 0.4); } };
+      let stopped=false;
+      return { stop: () => { if(stopped) return; stopped=true; const n = c.currentTime; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(Math.max(.001,g.gain.value), n); g.gain.exponentialRampToValueAtTime(0.001, n + 0.35); src.stop(n + 0.4); } };
     }
     void loadSample(sample, midi);
   }

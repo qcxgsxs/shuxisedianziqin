@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent } from "rea
 import { getCtx, isBlack, midiName, playDrum, playNote, preloadSamples, type Voice } from "@/lib/audio";
 import { useHint } from "@/lib/hint";
 import type { Instrument } from "@/lib/instruments";
+import { InstrumentView } from "./InstrumentView";
 
 type Hook = { down: (id: string, midi: number) => void; up: (id: string) => void; active: Set<string>; hint: number | null };
 
@@ -30,6 +31,7 @@ function press(h: Hook, id: string, midi: number) {
   return {
     onPointerDown: (e: PointerEvent) => { (e.target as Element).releasePointerCapture?.(e.pointerId); h.down(id, midi); },
     onPointerUp: () => h.up(id),
+    onPointerCancel: () => h.up(id),
     onPointerLeave: () => h.active.has(id) && h.up(id),
     onPointerEnter: (e: PointerEvent) => e.buttons === 1 && h.down(id, midi),
   };
@@ -51,7 +53,7 @@ function Keyboard({ low, high, h }: { low: number; high: number; h: Hook }) {
         {whites.map((m, i) => (
           <button key={m} aria-label={midiName(m)} {...press(h, `k${m}`, m)}
             className={`ghost-box absolute top-0 flex items-end justify-center rounded-b-md pb-2 text-[10px] ${h.active.has(`k${m}`) ? "pressed" : h.hint === m ? "hint" : ""}`}
-            style={{ left: i * W, width: W, height: 220, touchAction: "none" }}>
+            style={{ left: i * W, width: W, height: 220, touchAction: "pan-x" }}>
             {m % 12 === 0 ? midiName(m) : ""}
           </button>
         ))}
@@ -60,7 +62,7 @@ function Keyboard({ low, high, h }: { low: number; high: number; h: Hook }) {
           return (
             <button key={m} aria-label={midiName(m)} {...press(h, `k${m}`, m)}
               className={`ghost-box absolute top-0 z-10 rounded-b-md ${h.active.has(`k${m}`) ? "pressed" : h.hint === m ? "hint" : ""}`}
-              style={{ left: i * W - W * 0.3, width: W * 0.6, height: 135, touchAction: "none", borderWidth: 3 }} />
+              style={{ left: i * W - W * 0.3, width: W * 0.6, height: 135, touchAction: "pan-x", borderWidth: 3 }} />
           );
         })}
       </div>
@@ -171,18 +173,20 @@ export function noteRange(inst: Instrument): [number, number] {
 }
 
 export function InstrumentPlayer({ inst }: { inst: Instrument }) {
+  const [locked, setLocked] = useState(false);
   const h = useVoices(inst);
-  const l = inst.layout;
-  const [load, setLoad] = useState<[number, number] | null>(null);
+  const [load, setLoad] = useState<{done:number;total:number;failed:number} | null>(null);
   useEffect(() => {
     if (!inst.sample) return;
+    let alive = true;
     const [lo, hi] = noteRange(inst);
-    void preloadSamples(inst.sample, lo, hi, (d, t) => setLoad([d, t]));
+    void preloadSamples(inst.sample, lo, hi, (done, total, failed) => {if(alive) setLoad({done,total,failed});});
+    return () => {alive = false;};
   }, [inst]);
   return (
     <>
-      {inst.sample && load && load[0] < load[1] && <p className="text-center text-sm">正在加载真实{inst.name}音色 {load[0]}/{load[1]}…</p>}
-      <Body inst={inst} h={h} />
+      {inst.sample && load && <p role="status" className="text-center text-sm">{load.done < load.total ? `正在加载真实${inst.name}音色 ${load.done}/${load.total}…` : load.failed ? `${load.failed} 个采样加载失败，暂用合成音色` : `真实${inst.name}采样已就绪`}</p>}
+      <InstrumentView locked={locked} onLock={value=>{for(const id of h.active) h.up(id);setLocked(value);}}><Body inst={inst} h={h} /></InstrumentView>
     </>
   );
 }

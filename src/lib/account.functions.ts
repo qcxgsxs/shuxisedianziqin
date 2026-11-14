@@ -56,7 +56,7 @@ export const requestPasswordReset = createServerFn({ method: "POST" })
     const username = normalizeUsername(data.username);
     const { data: prof } = await supabaseAdmin.from("profiles").select("id").eq("username", username).maybeSingle();
     const claim = hex(crypto.getRandomValues(new Uint8Array(32)));
-    const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
+    const code = String((crypto.getRandomValues(new Uint32Array(1))[0] ?? 0) % 1_000_000).padStart(6, "0");
     const { data: row, error } = await supabaseAdmin.from("password_reset_requests")
       .insert({ user_id: prof?.id ?? null, username, code, claim_hash: await sha256(claim) })
       .select("id").single();

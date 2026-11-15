@@ -1,6 +1,20 @@
 // Web Audio synth engine + recorder for all instruments.
 export type Timbre = "piano" | "pluck" | "bow" | "wind" | "mallet" | "organ" | "reed";
 
+// Even without the pedal, a released note fades out instead of stopping abruptly.
+export function naturalReleaseSeconds(timbre: Timbre) {
+  const seconds: Record<Timbre, number> = {
+    piano: 0.65,
+    pluck: 0.9,
+    bow: 0.3,
+    wind: 0.25,
+    mallet: 1.1,
+    organ: 0.2,
+    reed: 0.25,
+  };
+  return seconds[timbre];
+}
+
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let streamDest: MediaStreamAudioDestinationNode | null = null;
@@ -107,7 +121,8 @@ export function playNote(midi: number, timbre: Timbre, velocity = 0.8, silent = 
       const t = c.currentTime;
       src.start(t);
       let stopped=false;
-      return { stop: () => { if(stopped) return; stopped=true; const n = c.currentTime; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(Math.max(.001,g.gain.value), n); g.gain.exponentialRampToValueAtTime(0.001, n + 0.35); src.stop(n + 0.4); } };
+      const release = naturalReleaseSeconds(timbre);
+      return { stop: () => { if(stopped) return; stopped=true; const n = c.currentTime; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(Math.max(.001,g.gain.value), n); g.gain.exponentialRampToValueAtTime(0.001, n + release); src.stop(n + release + 0.05); } };
     }
     void loadSample(sample, midi);
   }
@@ -237,6 +252,7 @@ function synthNote(midi: number, timbre: Timbre, velocity: number, silent: boole
     release = 0.1;
   }
 
+  release = Math.max(release, naturalReleaseSeconds(timbre));
   let stopped = false;
   const stop = () => {
     if (stopped) return;

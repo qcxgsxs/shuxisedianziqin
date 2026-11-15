@@ -4,27 +4,50 @@ import { useHint } from "@/lib/hint";
 import type { Instrument } from "@/lib/instruments";
 import { InstrumentView } from "./InstrumentView";
 
-type Hook = { down: (id: string, midi: number) => void; up: (id: string) => void; active: Set<string>; hint: number | null };
+type Hook = { down: (id: string, midi: number) => void; up: (id: string) => void; releaseAll: () => void; active: Set<string>; hint: number | null };
 
-function useVoices(inst: Instrument): Hook {
+function useVoices(inst: Instrument, pedal: boolean): Hook {
   const voices = useRef(new Map<string, Voice>());
+  const sustained = useRef(new Map<string, Voice>());
   const [active, setActive] = useState<Set<string>>(new Set());
   const down = useCallback((id: string, midi: number) => {
     getCtx();
     voices.current.get(id)?.stop();
+    sustained.current.get(id)?.stop();
+    sustained.current.delete(id);
     voices.current.set(id, playNote(midi, inst.timbre, 0.8, false, inst.sample, !!inst.sustain));
     setActive((s) => new Set(s).add(id));
   }, [inst.timbre, inst.sample, inst.sustain]);
   const up = useCallback((id: string) => {
     const v = voices.current.get(id);
-    if (v && inst.sustain) v.stop();
-    if (v && inst.timbre === "piano") v.stop();
+    if (v && pedal) {
+      sustained.current.get(id)?.stop();
+      sustained.current.set(id, v);
+    } else {
+      v?.stop();
+    }
     voices.current.delete(id);
     setActive((s) => { const n = new Set(s); n.delete(id); return n; });
-  }, [inst.sustain, inst.timbre]);
-  useEffect(() => () => voices.current.forEach((v) => v.stop()), []);
+  }, [pedal]);
+  const releaseAll = useCallback(() => {
+    voices.current.forEach((v) => v.stop());
+    sustained.current.forEach((v) => v.stop());
+    voices.current.clear();
+    sustained.current.clear();
+    setActive(new Set());
+  }, []);
+  useEffect(() => {
+    if (!pedal) {
+      sustained.current.forEach((v) => v.stop());
+      sustained.current.clear();
+    }
+  }, [pedal]);
+  useEffect(() => () => {
+    voices.current.forEach((v) => v.stop());
+    sustained.current.forEach((v) => v.stop());
+  }, []);
   const hint = useHint();
-  return { down, up, active, hint };
+  return { down, up, releaseAll, active, hint };
 }
 
 function press(h: Hook, id: string, midi: number) {
@@ -174,7 +197,8 @@ export function noteRange(inst: Instrument): [number, number] {
 
 export function InstrumentPlayer({ inst }: { inst: Instrument }) {
   const [locked, setLocked] = useState(false);
-  const h = useVoices(inst);
+  const [pedal, setPedal] = useState(false);
+  const h = useVoices(inst, pedal);
   const [load, setLoad] = useState<{done:number;total:number;failed:number} | null>(null);
   useEffect(() => {
     if (!inst.sample) return;
@@ -186,7 +210,13 @@ export function InstrumentPlayer({ inst }: { inst: Instrument }) {
   return (
     <>
       {inst.sample && load && <p role="status" className="text-center text-sm">{load.done < load.total ? `正在加载真实${inst.name}音色 ${load.done}/${load.total}…` : load.failed ? `${load.failed} 个采样加载失败，暂用合成音色` : `真实${inst.name}采样已就绪`}</p>}
-      <InstrumentView locked={locked} onLock={value=>{for(const id of h.active) h.up(id);setLocked(value);}}><Body inst={inst} h={h} /></InstrumentView>
+      {inst.layout.kind !== "drums" && <div className="flex flex-col items-center gap-1 px-4">
+        <button type="button" className={`ghost-btn ${pedal ? "pressed" : ""}`} aria-pressed={pedal} onClick={() => setPedal((value) => !value)}>
+          延音踏板：{pedal ? "已踩下" : "已松开"}
+        </button>
+        <p className="text-center text-sm">{pedal ? "松键后声音继续保持，关闭踏板后自然淡出。" : "松键后声音也会自然延续片刻，不会立即中断。"}</p>
+      </div>}
+      <InstrumentView locked={locked} onLock={value=>{h.releaseAll();setPedal(false);setLocked(value);}}><Body inst={inst} h={h} /></InstrumentView>
     </>
   );
 }
